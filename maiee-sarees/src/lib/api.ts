@@ -248,6 +248,142 @@ export interface AdminOrderStatsResponse {
   };
 }
 
+export interface AdminProductsResponse {
+  success: boolean;
+  count: number;
+  data: Product[];
+}
+
+export interface AdminCustomersResponse {
+  success: boolean;
+  count: number;
+  data: Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    role: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+    stats: {
+      totalOrders: number;
+      totalSpent: number;
+      lastOrderAt: string | null;
+    };
+  }>;
+}
+
+export interface AdminCustomerOrdersResponse {
+  success: boolean;
+  count: number;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    role: string;
+    isActive: boolean;
+  };
+  data: AdminOrdersResponse["data"];
+}
+
+export interface AdminPaymentsResponse {
+  success: boolean;
+  count: number;
+  totals: {
+    capturedAmount: number;
+  };
+  data: Array<{
+    id: string;
+    orderId: string;
+    orderNumber?: string | null;
+    amount: number;
+    status: string;
+    method: string | null;
+    createdAt: string;
+    updatedAt: string;
+    refunds?: Array<{ amount: number; at: string }>;
+    order?: {
+      id: string;
+      customer_name: string;
+      customer_email: string;
+      customer_phone: string;
+      total_amount: number;
+      status: string;
+      payment_status: string;
+      created_at: string;
+    } | null;
+  }>;
+}
+
+export interface AdminDeliveriesResponse {
+  success: boolean;
+  count: number;
+  data: Array<{
+    id: string;
+    orderId: string;
+    orderNumber?: string | null;
+    awbNumber: string;
+    carrier: string;
+    estimatedDelivery: string;
+    currentStatus: string;
+    timeline: Array<{ status: string; time: string; note?: string | null }>;
+    order?: {
+      id: string;
+      customer_name: string;
+      customer_email: string;
+      customer_phone: string;
+      total_amount: number;
+      status: string;
+      payment_status: string;
+      created_at: string;
+    } | null;
+  }>;
+}
+
+export interface AdminReviewsResponse {
+  success: boolean;
+  count: number;
+  data: Array<{
+    id: string;
+    productId: string;
+    rating: number;
+    comment: string;
+    approved: boolean;
+    createdAt: string;
+    updatedAt: string;
+    user?: {
+      id: string;
+      name: string;
+      email: string;
+    } | null;
+  }>;
+}
+
+export interface AdminCouponsResponse {
+  success: boolean;
+  count: number;
+  data: Array<{
+    code: string;
+    type: string;
+    amount?: number | null;
+    percentage?: number | null;
+    maxDiscount?: number | null;
+    minOrderAmount?: number | null;
+    active: boolean;
+    firstOrderOnly?: boolean;
+    createdAt?: string | null;
+    updatedAt?: string | null;
+  }>;
+}
+
+export interface AdminTagsResponse {
+  success: boolean;
+  count: number;
+  data: Array<{ name: string; slug: string; usageCount?: number }>;
+}
+
 function authHeaders(accessToken: string) {
   return {
     "Content-Type": "application/json",
@@ -296,5 +432,207 @@ export async function updateAdminOrderStatus(
     method: "PUT",
     headers: authHeaders(accessToken),
     body: JSON.stringify({ status }),
+  });
+}
+
+export async function setAdminOrderNote(
+  accessToken: string,
+  orderId: string,
+  note: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/orders/${encodeURIComponent(orderId)}/note`], {
+    method: "PUT",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ note }),
+  });
+}
+
+export async function getAdminProducts(
+  accessToken: string,
+  params: { status?: string; search?: string } = {},
+): Promise<AdminProductsResponse> {
+  const query = new URLSearchParams();
+  if (params.status) query.set("status", params.status);
+  if (params.search) query.set("search", params.search);
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return tryRequest<AdminProductsResponse>([`/api/v1/admin/products${suffix}`], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function patchAdminProductStock(
+  accessToken: string,
+  productId: string,
+  stock: number,
+): Promise<{ success: boolean }> {
+  return tryRequest<{ success: boolean }>([`/api/v1/admin/products/${encodeURIComponent(productId)}/stock`], {
+    method: "PATCH",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ stock }),
+  });
+}
+
+export async function getAdminCustomers(accessToken: string): Promise<AdminCustomersResponse> {
+  return tryRequest<AdminCustomersResponse>(["/api/v1/admin/customers"], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function getAdminCustomerOrders(
+  accessToken: string,
+  customerId: string,
+): Promise<AdminCustomerOrdersResponse> {
+  return tryRequest<AdminCustomerOrdersResponse>([`/api/v1/admin/customers/${encodeURIComponent(customerId)}/orders`], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function setAdminCustomerStatus(
+  accessToken: string,
+  customerId: string,
+  active: boolean,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/customers/${encodeURIComponent(customerId)}/status`], {
+    method: "PATCH",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ active }),
+  });
+}
+
+export async function getAdminPayments(accessToken: string): Promise<AdminPaymentsResponse> {
+  return tryRequest<AdminPaymentsResponse>(["/api/v1/admin/payments"], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function refundAdminPayment(
+  accessToken: string,
+  paymentId: string,
+  amount?: number,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/payments/${encodeURIComponent(paymentId)}/refund`], {
+    method: "POST",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify(amount ? { amount } : {}),
+  });
+}
+
+export async function getAdminDeliveries(accessToken: string): Promise<AdminDeliveriesResponse> {
+  return tryRequest<AdminDeliveriesResponse>(["/api/v1/admin/delivery"], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function advanceAdminDelivery(
+  accessToken: string,
+  orderId: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/delivery/${encodeURIComponent(orderId)}/advance`], {
+    method: "POST",
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function setAdminDeliveryStatus(
+  accessToken: string,
+  orderId: string,
+  status: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/delivery/${encodeURIComponent(orderId)}/status`], {
+    method: "POST",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function getAdminReviews(accessToken: string): Promise<AdminReviewsResponse> {
+  return tryRequest<AdminReviewsResponse>(["/api/v1/admin/reviews"], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function approveAdminReview(
+  accessToken: string,
+  reviewId: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/reviews/${encodeURIComponent(reviewId)}/approve`], {
+    method: "POST",
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function deleteAdminReview(
+  accessToken: string,
+  reviewId: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/reviews/${encodeURIComponent(reviewId)}`], {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function getAdminCoupons(accessToken: string): Promise<AdminCouponsResponse> {
+  return tryRequest<AdminCouponsResponse>(["/api/v1/admin/coupons"], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function createAdminCoupon(
+  accessToken: string,
+  payload: Record<string, unknown>,
+): Promise<{ success: boolean }> {
+  return tryRequest<{ success: boolean }>(["/api/v1/admin/coupons"], {
+    method: "POST",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminCoupon(
+  accessToken: string,
+  code: string,
+  payload: Record<string, unknown>,
+): Promise<{ success: boolean }> {
+  return tryRequest<{ success: boolean }>([`/api/v1/admin/coupons/${encodeURIComponent(code)}`], {
+    method: "PUT",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteAdminCoupon(
+  accessToken: string,
+  code: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/coupons/${encodeURIComponent(code)}`], {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function getAdminTags(accessToken: string): Promise<AdminTagsResponse> {
+  return tryRequest<AdminTagsResponse>(["/api/v1/admin/tags"], {
+    headers: authHeaders(accessToken),
+  });
+}
+
+export async function createAdminTag(
+  accessToken: string,
+  name: string,
+): Promise<{ success: boolean }> {
+  return tryRequest<{ success: boolean }>(["/api/v1/admin/tags"], {
+    method: "POST",
+    headers: authHeaders(accessToken),
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteAdminTag(
+  accessToken: string,
+  tagId: string,
+): Promise<{ success: boolean; message: string }> {
+  return tryRequest<{ success: boolean; message: string }>([`/api/v1/admin/tags/${encodeURIComponent(tagId)}`], {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
   });
 }

@@ -12,6 +12,20 @@ exports.getAllTags = async (_req, res) => {
   }
 };
 
+exports.getAllTagsForAdmin = async (req, res) => {
+  try {
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const { products, store } = await fetchCatalogProducts({ includeArchived: true });
+    const tags = collectTags(products, store).filter((tag) => {
+      if (!search) return true;
+      return `${tag.name} ${tag.slug}`.toLowerCase().includes(search);
+    });
+    return res.status(200).json({ success: true, count: tags.length, data: tags });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 exports.getProductsByTag = async (req, res) => {
   try {
     const { slug } = req.params;

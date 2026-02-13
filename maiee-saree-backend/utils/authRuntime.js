@@ -99,6 +99,7 @@ function sanitizeUser(user) {
     email: user.email,
     phone: user.phone || '',
     role: user.role || 'CUSTOMER',
+    isActive: user.isActive !== false,
     createdAt: user.createdAt || null,
     updatedAt: user.updatedAt || null,
   };

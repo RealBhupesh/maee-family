@@ -85,6 +85,7 @@ exports.register = async (req, res) => {
         email,
         phone,
         role: canAssignAdmin ? 'ADMIN' : 'CUSTOMER',
+        isActive: true,
         passwordHash: hashPassword(password),
         createdAt: now,
         updatedAt: now,
@@ -130,6 +131,10 @@ exports.login = async (req, res) => {
       const user = findUserByEmail(store, email);
       if (!user || !verifyPassword(password, user.passwordHash)) {
         payload = { error: 'Invalid email or password', status: 401 };
+        return;
+      }
+      if (user.isActive === false) {
+        payload = { error: 'Account is disabled. Please contact support.', status: 403 };
         return;
       }
 

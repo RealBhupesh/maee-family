@@ -16,7 +16,8 @@
       "role": "CUSTOMER",
       "passwordHash": "59c838fa4d2777c04e6dec70e8435191:263172cfccd3594627c451e4f61af17b5d2515e89bcc451ffb2163196297239b1a86c8d993deab456e73c956ce68458e082c05c4e9fb52521ea043900f926ffa",
       "createdAt": "2026-02-13T20:44:06.598Z",
-      "updatedAt": "2026-02-13T20:44:06.717Z"
+      "updatedAt": "2026-02-13T20:44:06.717Z",
+      "isActive": true
     },
     "usr_1771015948317_ohbgkp": {
       "id": "usr_1771015948317_ohbgkp",
@@ -26,53 +27,16 @@
       "role": "ADMIN",
       "passwordHash": "c89ba552faaad584426d07c6b3a6059e:e43758b0dde674ad1d842dfc056ed9d49c86943cde00db386e5efae65d71683c58c6bcfc4d6a7e7fab632fcd0f24998607e25ac23d0ffbe5c26b5b91ad2bbf2b",
       "createdAt": "2026-02-13T20:52:28.317Z",
-      "updatedAt": "2026-02-13T20:52:28.317Z"
+      "updatedAt": "2026-02-13T21:32:06.399Z",
+      "isActive": true
     }
   },
   "userEmailIndex": {
     "smoke.user@example.com": "usr_1771015446598_aiyu6q",
     "bootstrap.admin@example.com": "usr_1771015948317_ohbgkp"
   },
-  "sessions": {
-    "82733d5796a293acca3e095cbde03215ee9415c6094762dd18ac83b5f4512160": {
-      "userId": "usr_1771015446598_aiyu6q",
-      "createdAt": "2026-02-13T20:44:06.642Z",
-      "expiresAt": "2026-02-13T20:59:06.642Z",
-      "refreshToken": "ba0d4e62896830581b90802f11f034c96d936eb612e5dab9083ed5c46897abbe0a50156a139844afb2b4314894c37c94"
-    },
-    "5b3fa6697644067d37e5829fdad7b161e8d57ff1a027259c184ae9e7ffe4eb76": {
-      "userId": "usr_1771015446598_aiyu6q",
-      "createdAt": "2026-02-13T20:44:06.717Z",
-      "expiresAt": "2026-02-13T20:59:06.717Z",
-      "refreshToken": "c329b2a75ccc50deadb4a7862578342b1f0c53af5ad89e19788fbcfde505bf7a1468c055c493a7f67ae1dc6e372faf48"
-    },
-    "d41ea54934c320c889bb6623033f8deae8b21aae8c2a96270ce89b61592c0c68": {
-      "userId": "usr_1771015948317_ohbgkp",
-      "createdAt": "2026-02-13T20:52:28.366Z",
-      "expiresAt": "2026-02-13T21:07:28.366Z",
-      "refreshToken": "c3bc76cc8052d5a50faa6c32cb25b6e2a43d49e21195970f199ad3449b2ea248ecb3905a0397af45fbf5dcce3ea8035d"
-    }
-  },
-  "refreshTokens": {
-    "ba0d4e62896830581b90802f11f034c96d936eb612e5dab9083ed5c46897abbe0a50156a139844afb2b4314894c37c94": {
-      "userId": "usr_1771015446598_aiyu6q",
-      "createdAt": "2026-02-13T20:44:06.642Z",
-      "expiresAt": "2026-02-20T20:44:06.642Z",
-      "revoked": false
-    },
-    "c329b2a75ccc50deadb4a7862578342b1f0c53af5ad89e19788fbcfde505bf7a1468c055c493a7f67ae1dc6e372faf48": {
-      "userId": "usr_1771015446598_aiyu6q",
-      "createdAt": "2026-02-13T20:44:06.717Z",
-      "expiresAt": "2026-02-20T20:44:06.717Z",
-      "revoked": false
-    },
-    "c3bc76cc8052d5a50faa6c32cb25b6e2a43d49e21195970f199ad3449b2ea248ecb3905a0397af45fbf5dcce3ea8035d": {
-      "userId": "usr_1771015948317_ohbgkp",
-      "createdAt": "2026-02-13T20:52:28.366Z",
-      "expiresAt": "2026-02-20T20:52:28.366Z",
-      "revoked": false
-    }
-  },
+  "sessions": {},
+  "refreshTokens": {},
   "passwordResetTokens": {},
   "addresses": {
     "usr_1771015446598_aiyu6q": [],
@@ -92,6 +56,7 @@
       "couponCode": null
     }
   },
+  "orderNotes": {},
   "coupons": {
     "SAVE200": {
       "code": "SAVE200",
@@ -116,5 +81,5 @@
     }
   },
   "reviews": {},
-  "updatedAt": "2026-02-13T20:52:28.367Z"
+  "updatedAt": "2026-02-13T21:32:18.831Z"
 }

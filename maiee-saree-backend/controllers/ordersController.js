@@ -25,14 +25,59 @@ function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+function normalizePhone(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function parseIsoOrNull(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date;
+}
+
+function filterOrdersForAdmin(orders = [], query = {}) {
+  const statusFilter = String(query.status || '').trim().toUpperCase();
+  const paymentStatusFilter = String(query.paymentStatus || query.payment_status || '').trim().toUpperCase();
+  const search = String(query.search || '').trim().toLowerCase();
+  const dateFrom = parseIsoOrNull(query.dateFrom || query.date_from);
+  const dateTo = parseIsoOrNull(query.dateTo || query.date_to);
+
+  return orders.filter((order) => {
+    if (statusFilter && String(order.status || '').toUpperCase() !== statusFilter) return false;
+    if (paymentStatusFilter && String(order.payment_status || '').toUpperCase() !== paymentStatusFilter) {
+      return false;
+    }
+    if (dateFrom || dateTo) {
+      const orderDate = parseIsoOrNull(order.created_at);
+      if (!orderDate) return false;
+      if (dateFrom && orderDate < dateFrom) return false;
+      if (dateTo && orderDate > dateTo) return false;
+    }
+    if (search) {
+      const haystack = [
+        order.id,
+        order.customer_name,
+        order.customer_email,
+        order.customer_phone,
+        order.status,
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+}
+
 function canUserAccessOrder(req, order) {
   if (!req.user) return true;
   const role = String(req.user.role || '').toUpperCase();
   if (role === 'ADMIN') return true;
   const userEmail = normalizeEmail(req.user.email);
   const orderEmail = normalizeEmail(order.customer_email);
-  const userPhone = String(req.user.phone || '').replace(/\D/g, '');
-  const orderPhone = String(order.customer_phone || '').replace(/\D/g, '');
+  const userPhone = normalizePhone(req.user.phone);
+  const orderPhone = normalizePhone(order.customer_phone);
   return (userEmail && userEmail === orderEmail) || (userPhone && userPhone === orderPhone);
 }
 
@@ -79,6 +124,7 @@ async function decorateOrder(order, store) {
   return {
     ...order,
     orderNumber,
+    adminNote: store.orderNotes?.[orderId] || null,
     payment,
     delivery,
   };
@@ -428,11 +474,12 @@ exports.requestReturn = async (req, res) => {
   }
 };
 
-exports.getAllOrders = async (_req, res) => {
+exports.getAllOrders = async (req, res) => {
   try {
     const orders = await fetchAllOrders();
+    const filtered = filterOrdersForAdmin(orders, req.query || {});
     const store = readStore();
-    const data = await Promise.all(orders.map((order) => decorateOrder(order, store)));
+    const data = await Promise.all(filtered.map((order) => decorateOrder(order, store)));
 
     updateStore((runtime) => {
       for (const order of data) {
@@ -528,7 +575,13 @@ exports.getAdminDashboard = async (_req, res) => {
     };
 
     const todayOrders = orders.filter((order) => isToday(order.created_at));
+    const monthOrders = orders.filter((order) => {
+      const created = new Date(order.created_at);
+      if (Number.isNaN(created.getTime())) return false;
+      return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
+    });
     const todayRevenue = todayOrders.reduce((acc, order) => acc + toNumber(order.total_amount, 0), 0);
+    const monthRevenue = monthOrders.reduce((acc, order) => acc + toNumber(order.total_amount, 0), 0);
 
     const byStatus = {};
     for (const order of orders) {
@@ -548,6 +601,11 @@ exports.getAdminDashboard = async (_req, res) => {
       .slice(0, 5)
       .map(([name, sold]) => ({ name, sold }));
 
+    const { products } = await fetchCatalogProducts({ includeArchived: true });
+    const totalProducts = products.length;
+    const lowStock = products.filter((product) => Number(product.stock || 0) > 0 && Number(product.stock || 0) <= 5).length;
+    const outOfStock = products.filter((product) => Number(product.stock || 0) <= 0).length;
+
     return res.status(200).json({
       success: true,
       data: {
@@ -557,13 +615,13 @@ exports.getAdminDashboard = async (_req, res) => {
           newCustomers: new Set(todayOrders.map((order) => order.customer_email).filter(Boolean)).size,
         },
         month: {
-          revenue: orders.reduce((acc, order) => acc + toNumber(order.total_amount, 0), 0),
-          orders: orders.length,
+          revenue: monthRevenue,
+          orders: monthOrders.length,
         },
         inventory: {
-          totalProducts: null,
-          lowStock: null,
-          outOfStock: null,
+          totalProducts,
+          lowStock,
+          outOfStock,
         },
         topProducts,
         recentOrders: orders.slice(0, 10).map((order) => ({
@@ -578,5 +636,37 @@ exports.getAdminDashboard = async (_req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+exports.setOrderAdminNote = async (req, res) => {
+  try {
+    const orderId = String(req.params.id || '').trim();
+    const note = String(req.body.note || '').trim();
+    if (!orderId) {
+      return res.status(400).json({ success: false, error: 'Order id is required' });
+    }
+
+    await fetchOrderById(orderId);
+
+    updateStore((store) => {
+      store.orderNotes = store.orderNotes || {};
+      if (!note) {
+        delete store.orderNotes[orderId];
+        return;
+      }
+      store.orderNotes[orderId] = note;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: note ? 'Order note saved' : 'Order note removed',
+      data: {
+        orderId,
+        note: note || null,
+      },
+    });
+  } catch (error) {
+    return res.status(404).json({ success: false, error: 'Order not found' });
   }
 };

@@ -21,6 +21,7 @@ function defaultStore() {
     addresses: {},
     wishlists: {},
     carts: {},
+    orderNotes: {},
     coupons: {
       SAVE200: {
         code: 'SAVE200',
@@ -73,6 +74,7 @@ function normalizeStore(input) {
     addresses: store.addresses && typeof store.addresses === 'object' ? store.addresses : {},
     wishlists: store.wishlists && typeof store.wishlists === 'object' ? store.wishlists : {},
     carts: store.carts && typeof store.carts === 'object' ? store.carts : {},
+    orderNotes: store.orderNotes && typeof store.orderNotes === 'object' ? store.orderNotes : {},
     coupons: store.coupons && typeof store.coupons === 'object' ? store.coupons : base.coupons,
     reviews: store.reviews && typeof store.reviews === 'object' ? store.reviews : {},
     updatedAt: typeof store.updatedAt === 'string' ? store.updatedAt : base.updatedAt,

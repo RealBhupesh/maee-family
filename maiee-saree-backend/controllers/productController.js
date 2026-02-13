@@ -104,6 +104,45 @@ exports.getAllProducts = async (_req, res) => {
   }
 };
 
+exports.getAllProductsForAdmin = async (req, res) => {
+  try {
+    const status = String(req.query.status || '').trim().toLowerCase();
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const category = String(req.query.category || '').trim().toLowerCase();
+    const lowStockThreshold = Math.max(0, Math.floor(toNumber(req.query.lowStockThreshold, 5)));
+    const { products, store } = await fetchCatalogProducts({ includeArchived: true });
+    const tags = collectTags(products, store);
+
+    const data = products
+      .filter((product) => {
+        if (!status) return true;
+        if (status === 'active') return product.isActive !== false;
+        if (status === 'archived') return product.isActive === false;
+        if (status === 'low-stock') return Number(product.stock || 0) > 0 && Number(product.stock || 0) <= lowStockThreshold;
+        if (status === 'out-of-stock') return Number(product.stock || 0) <= 0;
+        return true;
+      })
+      .filter((product) => !category || String(product.category || '').toLowerCase() === category)
+      .filter((product) => {
+        if (!search) return true;
+        const haystack = [
+          product.id,
+          product.title,
+          product.category,
+          ...(product.tags || []).map((tag) => tag.name),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(search);
+      })
+      .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+
+    return res.status(200).json({ success: true, count: data.length, data, tags });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 exports.getProductBySlug = async (req, res) => {
   try {
     const { slug } = req.params;

@@ -33,6 +33,14 @@ function attachUserFromAccessToken(req) {
     }
 
     user = store.users?.[session.userId] || null;
+    if (user && user.isActive === false) {
+      invalid = true;
+      if (session.refreshToken && store.refreshTokens?.[session.refreshToken]) {
+        store.refreshTokens[session.refreshToken].revoked = true;
+      }
+      delete store.sessions[token];
+      return;
+    }
   });
 
   if (invalid || expired || !user) return null;

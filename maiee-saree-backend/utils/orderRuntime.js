@@ -9,6 +9,7 @@ const DELIVERY_FLOW = [
   'OUT_FOR_DELIVERY',
   'DELIVERED',
 ];
+const EXTRA_DELIVERY_STATUSES = ['FAILED_DELIVERY', 'RETURN_IN_TRANSIT', 'RETURNED'];
 
 const DELIVERY_ADVANCE_MINUTES = [2, 5, 10, 20, 30, 45];
 
@@ -153,13 +154,18 @@ function advanceDelivery(delivery) {
 
 function setDeliveryStatus(delivery, targetStatus, note) {
   if (!delivery) return null;
-  if (!DELIVERY_FLOW.includes(targetStatus)) return null;
+  if (!DELIVERY_FLOW.includes(targetStatus) && !EXTRA_DELIVERY_STATUSES.includes(targetStatus)) return null;
 
-  const targetIndex = DELIVERY_FLOW.indexOf(targetStatus);
-  for (let idx = 0; idx <= targetIndex; idx += 1) {
-    const status = DELIVERY_FLOW[idx];
-    appendDeliveryStatus(delivery, status, note && status === targetStatus ? note : null);
+  if (DELIVERY_FLOW.includes(targetStatus)) {
+    const targetIndex = DELIVERY_FLOW.indexOf(targetStatus);
+    for (let idx = 0; idx <= targetIndex; idx += 1) {
+      const status = DELIVERY_FLOW[idx];
+      appendDeliveryStatus(delivery, status, note && status === targetStatus ? note : null);
+    }
+    return delivery;
   }
+
+  appendDeliveryStatus(delivery, targetStatus, note || null);
   return delivery;
 }
 
@@ -187,6 +193,7 @@ function autoAdvanceDelivery(delivery, speedMinutes) {
 
 module.exports = {
   DELIVERY_FLOW,
+  EXTRA_DELIVERY_STATUSES,
   generateOrderNumber,
   setOrderNumber,
   getOrderNumber,

@@ -6,10 +6,11 @@ const {
   createPaymentRecord,
   getPaymentById,
   getPaymentByOrderId,
+  getOrderNumber,
   updatePaymentStatus,
   createDeliveryRecord,
 } = require('../utils/orderRuntime');
-const { restoreInventoryFromOrder, fetchOrderById } = require('../utils/ordersDb');
+const { restoreInventoryFromOrder, fetchOrderById, fetchAllOrders } = require('../utils/ordersDb');
 
 function resolvePaymentOutcome(body = {}) {
   const simulate = String(body.simulate || body.mode || '').toLowerCase();
@@ -191,6 +192,106 @@ exports.refundPayment = async (req, res) => {
       success: true,
       message: 'Refund updated',
       data: payment,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+exports.getAllPaymentsForAdmin = async (req, res) => {
+  try {
+    const store = readStore();
+    const statusFilter = String(req.query.status || '').trim().toUpperCase();
+    const orderFilter = String(req.query.order || '').trim().toLowerCase();
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const orders = await fetchAllOrders();
+    const orderById = new Map((orders || []).map((order) => [String(order.id), order]));
+
+    const data = Object.values(store.payments || {})
+      .map((payment) => {
+        const order = orderById.get(String(payment.orderId)) || null;
+        const orderNumber = getOrderNumber(store, payment.orderId) || null;
+        return {
+          ...payment,
+          orderNumber,
+          order: order
+            ? {
+                id: order.id,
+                customer_name: order.customer_name,
+                customer_email: order.customer_email,
+                customer_phone: order.customer_phone,
+                total_amount: order.total_amount,
+                status: order.status,
+                payment_status: order.payment_status,
+                created_at: order.created_at,
+              }
+            : null,
+        };
+      })
+      .filter((payment) => !statusFilter || String(payment.status || '').toUpperCase() === statusFilter)
+      .filter((payment) => {
+        if (!orderFilter) return true;
+        const orderIdMatch = String(payment.orderId || '').toLowerCase().includes(orderFilter);
+        const orderNumberMatch = String(payment.orderNumber || '').toLowerCase().includes(orderFilter);
+        return orderIdMatch || orderNumberMatch;
+      })
+      .filter((payment) => {
+        if (!search) return true;
+        const order = payment.order || {};
+        const haystack = [
+          payment.id,
+          payment.orderId,
+          payment.orderNumber,
+          order.customer_name,
+          order.customer_email,
+          order.customer_phone,
+        ]
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(search);
+      })
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+    const totalCaptured = data
+      .filter((payment) => String(payment.status || '').toUpperCase() === 'SUCCESS')
+      .reduce((sum, payment) => sum + toNumber(payment.amount, 0), 0);
+
+    return res.status(200).json({
+      success: true,
+      count: data.length,
+      totals: {
+        capturedAmount: Number(totalCaptured.toFixed(2)),
+      },
+      data,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+exports.getPaymentDetailsForAdmin = async (req, res) => {
+  try {
+    const paymentId = String(req.params.id || '').trim();
+    const store = readStore();
+    const payment = getPaymentById(store, paymentId);
+    if (!payment) {
+      return res.status(404).json({ success: false, error: 'Payment not found' });
+    }
+
+    let order = null;
+    try {
+      order = await fetchOrderById(payment.orderId);
+    } catch (_) {
+      order = null;
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...payment,
+        orderNumber: getOrderNumber(store, payment.orderId) || null,
+        order,
+      },
     });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
